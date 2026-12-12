@@ -9,9 +9,15 @@ updates:
   - package-ecosystem: nuget
     directory: "/tests/sample"
     schedule: { interval: monthly }
+    groups:
+      nuget:
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: "/tests/sample"
     schedule: { interval: monthly }
+    groups:
+      npm:
+        update-types: [minor, patch]
     ignore:
       # TypeScript 7 (the native port) breaks vue-tsc for now; revisit when vue-tsc supports it.
       - dependency-name: typescript
