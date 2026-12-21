@@ -50,6 +50,10 @@ on:
         description: Add :dev for a prerelease and :latest for a release.
         type: boolean
         default: true
+      ref:
+        description: Git ref to build (e.g. the version tag when rebuilding an existing release by hand). Default the event's ref.
+        type: string
+        default: ""
       nuget-source:
         description: Key of a private source in the build's nuget.config to credit with secrets.nuget-token. The build gets a user-level NuGet config with that credential as the BuildKit secret "nugetconfig".
         type: string
@@ -95,6 +99,8 @@ jobs:
       digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       # Event fields go through env, never straight into the script.
       - name: Version and tags

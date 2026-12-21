@@ -95,6 +95,7 @@ jobs:
     with:
       context: tests/build-secrets
       version: v0.0.0-ci
+      ref: ${{ github.sha }}
       push: false
       nuget-source: sample-feed
     secrets:

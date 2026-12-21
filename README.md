@@ -182,6 +182,7 @@ The app's `.npmrc` reads the token only for that scope:
 | `version` | the release tag | `vX.Y.Z[-pre.N]` |
 | `platforms` | `linux/amd64` | e.g. `linux/amd64,linux/arm64` |
 | `context` / `dockerfile` | `.` / `<context>/Dockerfile` | |
+| `ref` | the event's ref | Git ref to build, e.g. the tag when rebuilding a release by hand |
 | `push` | `true` | `false` only builds (test a Dockerfile on a PR) |
 | `moving-tags` | `true` | `:dev` for a prerelease, `:latest` for a release |
 | `nuget-source` / `nuget-username` | empty / `token` | Private source in the build's `nuget.config` to credit with `secrets.nuget-token` |
