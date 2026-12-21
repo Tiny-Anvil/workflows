@@ -50,10 +50,24 @@ on:
         description: Add :dev for a prerelease and :latest for a release.
         type: boolean
         default: true
+      nuget-source:
+        description: Key of a private source in the build's nuget.config to credit with secrets.nuget-token. The build gets a user-level NuGet config with that credential as the BuildKit secret "nugetconfig".
+        type: string
+        default: ""
+      nuget-username:
+        description: Username for the private source (GitHub Packages accepts any non-empty value).
+        type: string
+        default: token
     secrets:
       registry-username:
         required: false
       registry-password:
+        required: false
+      nuget-token:
+        description: Credential for the source named by nuget-source.
+        required: false
+      npm-token:
+        description: Token for private npm packages; reaches the build as the BuildKit secret "npmtoken".
         required: false
     outputs:
       version:
@@ -112,6 +126,30 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Building $TAGS"
 
+      # Build secrets reach the build as BuildKit secrets (never a build arg, never in a layer). The NuGet config holds
+      # only the credential; the source itself is in the build's own nuget.config.
+      - name: Build secrets
+        id: secrets
+        env:
+          SOURCE: ${{ inputs.nuget-source }}
+          USERNAME: ${{ inputs.nuget-username }}
+          NUGET_TOKEN: ${{ secrets.nuget-token }}
+          NPM_TOKEN: ${{ secrets.npm-token }}
+        run: |
+          files=""; ids=""
+          if [ -n "$SOURCE" ]; then
+            [ -n "$NUGET_TOKEN" ] || { echo "::error::nuget-source is set but secrets.nuget-token is empty"; exit 1; }
+            [[ "$SOURCE" =~ ^[A-Za-z_][A-Za-z0-9_.-]*$ ]] || { echo "::error::nuget-source '$SOURCE' is not a plain source key"; exit 1; }
+            config="$RUNNER_TEMP/nuget-user.config"
+            ( umask 077
+              printf '<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <packageSourceCredentials>\n    <%s>\n      <add key="Username" value="%s" />\n      <add key="ClearTextPassword" value="%s" />\n    </%s>\n  </packageSourceCredentials>\n</configuration>\n' \
+                "$SOURCE" "$USERNAME" "$NUGET_TOKEN" "$SOURCE" > "$config" )
+            files="nugetconfig=$config"; ids="nugetconfig"
+          fi
+          if [ -n "$NPM_TOKEN" ]; then ids="${ids:+$ids }npmtoken"; fi
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          echo "Build secrets: ${ids:-none}"
+
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -134,6 +172,8 @@ jobs:
           tags: ${{ steps.config.outputs.tags }}
           build-args: |
             VERSION=${{ steps.config.outputs.version }}
+          secret-files: ${{ steps.secrets.outputs.files }}
+          secrets: ${{ secrets.npm-token != '' && format('npmtoken={0}', secrets.npm-token) || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
