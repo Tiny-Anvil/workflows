@@ -87,6 +87,21 @@ jobs:
       platforms: linux/amd64,linux/arm64
       push: false
 
+  image-secrets:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/container-image.yml
+    with:
+      context: tests/build-secrets
+      version: v0.0.0-ci
+      ref: ${{ github.sha }}
+      push: false
+      nuget-source: sample-feed
+    secrets:
+      nuget-token: ${{ secrets.GITHUB_TOKEN }}
+      npm-token: ${{ secrets.GITHUB_TOKEN }}
+
   image-version:
     needs: image
     runs-on: ubuntu-latest

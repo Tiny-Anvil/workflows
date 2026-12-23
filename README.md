@@ -104,6 +104,7 @@ A GitHub release `v1.2.0` builds `ghcr.io/<owner>/<repo>:v1.2.0` (+ `:latest`; a
 | `frontend-build`, `security`, `license-check` | `npm-token` (optional) | Token with `read:packages` for private `@tiny-anvil/*` npm packages; see below |
 | `dotnet-build` | `nuget-token` (optional) | Credential for the private source named by `nuget-source` |
 | `container-image` | `registry-username`, `registry-password` (optional) | Default: `github.actor` + `GITHUB_TOKEN`, for GHCR |
+| `container-image` | `nuget-token`, `npm-token` (optional) | Build secrets for private feeds; see below |
 
 #### Private npm packages
 
@@ -181,11 +182,39 @@ The app's `.npmrc` reads the token only for that scope:
 | `version` | the release tag | `vX.Y.Z[-pre.N]` |
 | `platforms` | `linux/amd64` | e.g. `linux/amd64,linux/arm64` |
 | `context` / `dockerfile` | `.` / `<context>/Dockerfile` | |
+| `ref` | the event's ref | Git ref to build, e.g. the tag when rebuilding a release by hand |
 | `push` | `true` | `false` only builds (test a Dockerfile on a PR) |
 | `moving-tags` | `true` | `:dev` for a prerelease, `:latest` for a release |
+| `nuget-source` / `nuget-username` | empty / `token` | Private source in the build's `nuget.config` to credit with `secrets.nuget-token` |
 
-Secrets: `registry-username`, `registry-password` (default: `github.actor` + `GITHUB_TOKEN`, for GHCR).
+Secrets: `registry-username`, `registry-password` (default: `github.actor` + `GITHUB_TOKEN`, for GHCR);
+`nuget-token`, `npm-token` (optional build secrets).
 Outputs: `version`, `image`, `digest`.
+
+**Private feeds in the build.** With `nuget-source` set, the build gets a user-level NuGet config that only credits
+that source (the source itself stays in the build's own `nuget.config`) as the BuildKit secret `nugetconfig`; with
+`npm-token`, the token as the BuildKit secret `npmtoken`. Neither is a build arg or ends up in a layer. The Dockerfile
+mounts them where it restores:
+
+```dockerfile
+# syntax=docker/dockerfile:1
+RUN --mount=type=secret,id=nugetconfig,target=/root/.nuget/NuGet/NuGet.Config \
+    dotnet restore src/api/MyApp.Api.csproj
+RUN --mount=type=secret,id=npmtoken,env=NODE_AUTH_TOKEN \
+    pnpm install --frozen-lockfile
+```
+
+```yaml
+  image:
+    uses: Tiny-Anvil/workflows/.github/workflows/container-image.yml@v1
+    permissions: { contents: read, packages: write }
+    with:
+      platforms: linux/arm64
+      nuget-source: tiny-anvil
+    secrets:
+      nuget-token: ${{ secrets.PACKAGES_READ_TOKEN }}
+      npm-token: ${{ secrets.PACKAGES_READ_TOKEN }}
+```
 
 For a multi-arch image, let the Dockerfile's build stages run on `$BUILDPLATFORM` and cross-compile
 (`dotnet publish -a $TARGETARCH`); QEMU then only emulates the small final stage. See
@@ -213,7 +242,8 @@ restore's assets end up in the build and the publish fails for the target platfo
 
 [`ci.yml`](.github/workflows/ci.yml) lints every workflow with actionlint and runs each one against the sample app in
 [`tests/sample`](tests/sample) (a minimal .NET API with a test and a Vue SPA), exactly as a caller would; the image
-is built for amd64 and arm64 without pushing.
+is built for amd64 and arm64 without pushing. [`tests/build-secrets`](tests/build-secrets) proves the build
+secrets arrive and stay out of the image.
 
 ## License
 
