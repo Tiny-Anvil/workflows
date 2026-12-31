@@ -45,6 +45,10 @@ on:
         description: package.json script for the production build.
         type: string
         default: build
+      check-script:
+        description: package.json script to run on the build output (e.g. a bundle size budget). Empty skips.
+        type: string
+        default: ""
       guard-env:
         description: Env var that a production build must refuse when "true" (e.g. VITE_AUTH_BYPASS). Empty skips.
         type: string
@@ -76,6 +80,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ inputs.node-version }}
+          # With a token: a user-level .npmrc that reads NODE_AUTH_TOKEN, because pnpm ignores tokens in a repo's .npmrc.
+          registry-url: ${{ secrets.npm-token != '' && 'https://npm.pkg.github.com' || '' }}
+          scope: ${{ secrets.npm-token != '' && '@tiny-anvil' || '' }}
           cache: pnpm
           cache-dependency-path: ${{ inputs.workspace-dir }}/pnpm-lock.yaml
 
@@ -103,6 +110,13 @@ jobs:
         working-directory: ${{ inputs.app-dir }}
         env:
           SCRIPT: ${{ inputs.build-script }}
+        run: pnpm run "$SCRIPT"
+
+      - name: Check the build output
+        if: inputs.check-script != ''
+        working-directory: ${{ inputs.app-dir }}
+        env:
+          SCRIPT: ${{ inputs.check-script }}
         run: pnpm run "$SCRIPT"
 
       - name: Assert a production build refuses the guarded flag

@@ -85,6 +85,9 @@ jobs:
         if: inputs.workspace-dir != ''
         with:
           node-version: "22"
+          # With a token: a user-level .npmrc that reads NODE_AUTH_TOKEN, because pnpm ignores tokens in a repo's .npmrc.
+          registry-url: ${{ secrets.npm-token != '' && 'https://npm.pkg.github.com' || '' }}
+          scope: ${{ secrets.npm-token != '' && '@tiny-anvil' || '' }}
 
       - name: npm licences (production dependencies)
         if: inputs.workspace-dir != ''

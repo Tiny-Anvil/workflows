@@ -121,11 +121,11 @@ packages on GitHub Packages (a token with `read:packages`). It reaches `pnpm ins
       npm-token: ${{ secrets.PACKAGES_READ_TOKEN }}
 ```
 
-The app's `.npmrc` reads the token only for that scope:
+The app's `.npmrc` names the registry for that scope; the workflow puts the token in a user-level `.npmrc`, because
+pnpm ignores tokens in a repo's own file:
 
 ```ini
 @tiny-anvil:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
 ```
 
 ## Inputs
@@ -137,7 +137,7 @@ The app's `.npmrc` reads the token only for that scope:
 | `project` | required | Project built in Release |
 | `test-project` | `""` | Test project run in Debug; empty skips tests |
 | `global-json` | `global.json` | Pins the SDK |
-| `forbidden-type` | `""` | Type name that must not appear in the Release assembly (byte search over the built DLL) |
+| `forbidden-type` | `""` | Type name that must not appear in the Release assembly (byte search over the built DLL). A case-insensitive extended regex: `DevBypass\|AuthBypass` checks two |
 | `assembly-name` | project file name | Assembly to search, without `.dll` |
 | `nuget-source` | `""` | Key of a private source in `nuget.config`, credited with `secrets.nuget-token` |
 | `nuget-username` | `token` | Username for that source |
@@ -150,6 +150,7 @@ The app's `.npmrc` reads the token only for that scope:
 | `workspace-dir` | `.` | pnpm workspace root (lockfile, `packageManager`) |
 | `node-version` | `22` | |
 | `lint-script` / `test-script` / `build-script` | `lint` / `test:run` / `build` | `package.json` scripts; empty lint or test skips it |
+| `check-script` | `""` | `package.json` script to run on the build output, e.g. a bundle size budget |
 | `guard-env` | `""` | Env var a production build must refuse when `true` |
 | `guard-message` | `""` | Text the refusing build prints (so an unrelated failure does not pass) |
 

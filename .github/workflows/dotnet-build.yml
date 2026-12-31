@@ -28,7 +28,7 @@ on:
         type: string
         default: global.json
       forbidden-type:
-        description: A type name that must NOT be in the Release assembly (e.g. a dev auth bypass). Empty skips.
+        description: Type name that must NOT be in the Release assembly (e.g. a dev auth bypass); a case-insensitive extended regex, so 'A|B' checks two. Empty skips.
         type: string
         default: ""
       assembly-name:
@@ -97,7 +97,7 @@ jobs:
           name="${ASSEMBLY:-$(basename "$PROJECT" .csproj)}"
           asm="$(find "$(dirname "$PROJECT")/bin/Release" -name "$name.dll" -not -path '*/ref/*' | head -1)"
           [ -n "$asm" ] || { echo "::error::$name.dll not found under $(dirname "$PROJECT")/bin/Release"; exit 1; }
-          if grep -aq "$FORBIDDEN" "$asm"; then
+          if grep -aqiE -- "$FORBIDDEN" "$asm"; then
             echo "::error::$FORBIDDEN is present in the Release assembly $asm. Refusing to pass."
             exit 1
           fi
