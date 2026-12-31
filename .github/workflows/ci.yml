@@ -26,13 +26,14 @@ jobs:
       project: tests/sample/src/api/Sample.Api.csproj
       test-project: tests/sample/src/api.tests/Sample.Api.Tests.csproj
       global-json: tests/sample/global.json
-      forbidden-type: DevBypassAuthenticationHandler
+      forbidden-type: DevBypass|AuthBypass   # the sample has a DevBypassAuthenticationHandler in Debug only
 
   frontend:
     uses: ./.github/workflows/frontend-build.yml
     with:
       workspace-dir: tests/sample
       app-dir: tests/sample/src/app
+      check-script: check:dist
       guard-env: VITE_AUTH_BYPASS
       guard-message: Refusing VITE_AUTH_BYPASS=true in a production build
     secrets:

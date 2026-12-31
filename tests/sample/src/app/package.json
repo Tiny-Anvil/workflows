@@ -5,7 +5,8 @@
   "scripts": {
     "lint": "vue-tsc --noEmit -p tsconfig.json",
     "test:run": "vitest run",
-    "build": "vue-tsc -b && vite build"
+    "build": "vue-tsc -b && vite build",
+    "check:dist": "test -s dist/index.html"
   },
   "dependencies": {
     "vue": "^3.5.46"
